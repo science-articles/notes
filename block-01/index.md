@@ -5,9 +5,8 @@ title: "Block 1: Transformer Architecture"
 
 # Block 1 Notes: Transformer Architecture
 
-Dec 3, 2026
 
-**Status: frozen (Dec 3, 2026).** Coverage was checked against the Stanford CS336 architecture lecture and the d2l.ai attention chapter, and every model-specific fact against its source. From now on, only error corrections are made, and each one is logged in Sources.
+**Status: frozen.** Coverage was checked against the Stanford CS336 architecture lecture and the d2l.ai attention chapter, and every model-specific fact against its source. From now on, only error corrections are made, and each one is logged in Sources.
 
 ## How to use these notes
 

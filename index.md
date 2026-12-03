@@ -12,3 +12,4 @@ Study notes on LLMs, ML foundations and ML system design. Every diagram is inclu
 | Block | Topic | Web | PDF |
 | --- | --- | --- | --- |
 | 1 | Transformer architecture | [Read](./block-01/) | [PDF](./pdfs/block-01-transformer-architecture.pdf) |
+| 2 | Pretraining and scaling | [Read](./block-02/) | [PDF](./pdfs/block-02-pretraining-and-scaling.pdf) |
