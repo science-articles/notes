@@ -69,7 +69,7 @@ Pretraining is self-supervised: the labels come from the text itself, so any tex
 | Objective | What is predicted | Which tokens give a loss | Used by |
 | --- | --- | --- | --- |
 | Causal LM (CLM, next-token) | Token t+1 from tokens 1..t | Every position | GPT, LLaMA and all decoder-only LLMs |
-| Masked LM (MLM) | About 15% of tokens hidden with \[MASK\], predicted from both sides | Only the masked \~15% | BERT, RoBERTa |
+| Masked LM (MLM) | 15% of token positions selected (80% of them replaced by \[MASK\], 10% by a random token, 10% left unchanged), predicted from both sides | Only the selected \~15% | BERT, RoBERTa |
 | Span corruption | Whole spans replaced by sentinel tokens; the decoder writes the missing spans | Only the dropped spans | T5 (encoder-decoder) |
 
 **The CLM loss, written out:**
@@ -171,7 +171,7 @@ Modern pretraining corpora are mostly filtered web text plus curated sources. Da
 | The Stack (BigCode) | Permissively licensed source code | multi-terabyte |
 | Sangraha (AI4Bharat) | Indian-language pretraining data, cleaned with the Setu pipeline | 251B tokens across 22 languages |
 
-**Documented pipelines to know by name:** Gopher's quality rules (MassiveText), CCNet, RefinedWeb's, Llama 3's (this section), and Setu. Setu targets Indian languages: it cleans, filters and deduplicates, and adds translation and transliteration (romanized text). It extends CCNet's n-gram perplexity filter to Indic data.
+**Documented pipelines to know by name:** Gopher's quality rules (MassiveText), CCNet, RefinedWeb's, Llama 3's (this section), and Setu. Setu targets Indian languages: it cleans, filters and deduplicates, and adds translation and transliteration (romanized text). Setu's own filters are heuristic (NSFW-word ratio, script ratio, line-length and n-gram repetition checks). Separately, the same paper filters Sangraha's web-derived split with a CCNet-style KenLM perplexity filter.
 
 **The lesson these datasets taught:** RefinedWeb showed that well-filtered, deduplicated web data alone can beat curated mixes; SlimPajama showed that removing about half of RedPajama by deduplication still gave a better model at the same token count.
 
@@ -199,7 +199,7 @@ Llama 3, for example, removes:
 | Discriminative: classifier | fastText or BERT-style classifier: high-quality vs random web | GPT-3, LLaMA/RedPajama; Llama 3 uses fastText and RoBERTa classifiers trained on Llama 2 labels |
 | Importance resampling | Weight each document by p\_target(x) / p\_raw(x) using hashed n-gram features, then resample | DSIR, which reports selecting 100M documents from the Pile in about 4.5 hours |
 
-**LLM-labelled classifiers are now standard.** FineWeb-Edu had Llama-3-70B-Instruct score 500k pages for educational value on a 0–5 scale, trained a BERT-style classifier on those labels, and kept pages scoring 3 or more. That removed 92% of the data, leaving 1.3T tokens. Models trained on it did much better on knowledge and reasoning tests such as MMLU and ARC.
+**LLM-labelled classifiers are now standard.** FineWeb-Edu had Llama-3-70B-Instruct score about 460k pages for educational value on a 0–5 scale (460k per the paper; the dataset card says 500k), trained a small regression classifier on a frozen embedding model with those labels, and kept pages scoring 3 or more. That removed 92% of the data, leaving 1.3T tokens. Models trained on it did much better on knowledge and reasoning tests such as MMLU and ARC.
 
 **Toxicity and safety filters** work the same way, for example fastText hate and NSFW classifiers in Dolma. **PII scrubbing** (emails, phone numbers, IDs) is common practice.
 
@@ -279,9 +279,9 @@ L(N, D) = E + A / N^α + B / D^β       E = 1.69, A = 406.4, B = 410.7, α = 0.3
 ```
 
 - E is the irreducible loss (the entropy of text). The two other terms are the penalties for a finite model and finite data.
-- **The famous ratio:** Approach 2 puts the compute-optimal point for a 1B model at about 20B tokens, the source of the **"\~20 tokens per parameter"** rule.
+- **The famous ratio:** Approach 1 (the paper's Table 3) puts the compute-optimal point for a 1B model at about 20B tokens (20.2B), the source of the **"\~20 tokens per parameter"** rule.
 - **Proof by example:** Chinchilla (70B parameters, 1.4T tokens) used the same compute as Gopher (280B, 300B tokens) and outperformed it. Gopher was too big for its data.
-- **The ratio isn't a constant.** Approach 3's own estimates use more tokens: 27B for 1B parameters and 410B for 10B. Minimizing the fitted formula above (computed) gives about 32 tokens per parameter at 10¹⁹ FLOPs, rising to about 79 at 10²³. Llama 3's own scaling-law fit pointed to 402B parameters on 16.55T tokens, about 41 tokens per parameter. Quote "\~20" as the rule of thumb, and know it depends on data and setup.
+- **The ratio isn't a constant.** Approach 3's own estimates use more tokens: 27B for 1B parameters and 410B for 10B. Minimizing the fitted formula above (computed) gives about 32 tokens per parameter at 10¹⁹ FLOPs, rising to about 78 at 10²³. Llama 3's own scaling-law fit pointed to 402B parameters on 16.55T tokens, about 41 tokens per parameter. Quote "\~20" as the rule of thumb, and know it depends on data and setup.
 
 ![IsoFLOP curves from the Chinchilla fit](images/02-isoflop-curves.png)
 
@@ -485,7 +485,7 @@ TF32 (fp32 range with a 10-bit mantissa) is the A100's default for fp32 matrix m
 
 - **Two fp8 formats:** E4M3 (more precision, max ±448) for weights and activations, and E5M2 (more range, max ±57,344) for gradients.
 - **Scaling:** because fp8 range is tiny, tensors are multiplied by scale factors so their values fit.
-- **DeepSeek-V3** trained in FP8 with fine-grained scaling: one scale per 1×128 activation tile and per 128×128 weight block, with higher-precision accumulation. It used 2.788M H800 GPU-hours on 14.8T tokens, and reported no irrecoverable loss spikes. Sensitive parts (embeddings, output head, norms, attention) stayed in higher precision.
+- **DeepSeek-V3** trained in FP8 with fine-grained scaling: one scale per 1×128 activation tile and per 128×128 weight block, with higher-precision accumulation. Its full training took 2.788M H800 GPU-hours, of which pretraining on 14.8T tokens was 2.664M, and reported no irrecoverable loss spikes. Sensitive parts (embeddings, output head, norms, attention) stayed in higher precision.
 - **Llama 3** kept bf16 training but did gradient reduce-scatter in **fp32** for numerical stability.
 
 **One-line summary:** *"bf16 has fp32's 8-bit exponent, so no loss scaling, but only a 7-bit mantissa, so small updates vanish. That's why we keep fp32 master weights and fp32 optimizer state. fp16 needs loss scaling because tiny gradients underflow. FP8 is now viable with per-block scaling, as DeepSeek-V3 showed."*

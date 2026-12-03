@@ -5,6 +5,7 @@ title: "Block 1: Transformer Architecture"
 
 # Block 1 Notes: Transformer Architecture
 
+[← All notes](../) · [PDF](../pdfs/block-01-transformer-architecture.pdf)
 
 **Status: frozen.** Coverage was checked against the Stanford CS336 architecture lecture and the d2l.ai attention chapter, and every model-specific fact against its source. From now on, only error corrections are made, and each one is logged in Sources.
 
@@ -217,7 +218,7 @@ Trained LLMs put a surprisingly large share of attention on the **first few toke
 
 - **Softmax must spend all of its weight.** Each row of attention weights sums to exactly 1. When a head's query matches nothing useful in the context, it cannot attend to "nothing"; the weight has to land somewhere. Xiao et al. (2023) attribute sinks to exactly this sum-to-one constraint.
 - **The first tokens are the natural dumping ground.** Under the causal mask (A4), the first token is visible to every later token, so it is the easiest place for training to learn to park unused attention (also Xiao et al.).
-- **Sinks act like a learned bias, not content.** Later analyses describe sink tokens as behaving like key biases that absorb excess attention and contribute little to the value output (Gu et al., 2024). They are linked to "massive activations": a handful of hidden-state values, up to about 100,000× larger than the rest, which concentrate attention on their tokens and act as implicit bias terms (Sun et al., 2024).
+- **Sinks act like a learned bias, not content.** Later analyses describe sink tokens as behaving like key biases that absorb excess attention and contribute little to the value output (Gu et al., 2024). They are linked to "massive activations": a handful of hidden-state values far larger than the rest (about 10,000× the median in LLaMA2-7B; the paper's abstract gives 100,000× as an example), which concentrate attention on their tokens and act as implicit bias terms (Sun et al., 2024).
 - **It's the normalization that causes it.** Gu et al. report that when softmax is replaced by sigmoid attention, which has no sum-to-one normalization, sinks did not emerge in models up to 1B parameters. They also report that sinks emerge only after effective optimization on enough training data.
 
 ### Why you care in practice
@@ -1230,9 +1231,9 @@ Do part 1 on blank paper first. Then answer each question aloud before reading i
 
 ## Sources
 
-I opened and checked every source below against the specific claim it supports on Dec 3, 2026. Model numbers come from the original paper where it states them; otherwise from the model's published config or reference code, which is noted. Code in this doc was run where marked tested; the PyTorch block and the tiktoken snippet are untested.
+I opened and checked every source below against the specific claim it supports. Model numbers come from the original paper where it states them; otherwise from the model's published config or reference code, which is noted. Code in this doc was run where marked tested; the PyTorch block and the tiktoken snippet are untested.
 
-**What the check changed in these notes:** BERT's vocabulary (about 30,000 per the paper; 30,522 in the released file); GPT-2 small (117M in the paper vs about 124M in the checkpoint); LLaMA-2 used GQA only at 34B and 70B; Gemma's √d embedding scaling comes from its reference code, not its paper; multilingual vocabularies are now cited per model (Qwen2 about 151k, Gemma 256k); the NoPE, induction-head and post-norm-quality statements were reworded to match what the papers actually claim; the unigram row no longer names T5 or ALBERT.
+**What the check changed in these notes:** BERT's vocabulary (about 30,000 per the paper; 30,522 in the released file); GPT-2 small (117M in the paper vs about 124M in the checkpoint); LLaMA-2 used GQA only at 34B and 70B; Gemma's √d embedding scaling comes from its reference code, not its paper; multilingual vocabularies are now cited per model (Qwen2 about 151k, Gemma 256k); the NoPE, induction-head and post-norm-quality statements were reworded to match what the papers actually claim; the unigram row no longer names T5 or ALBERT. Later audit: the massive-activation magnitude now uses the paper's measured figure (about 10,000× the median) instead of the abstract's 100,000× example.
 
 ### Architecture and the 2017 model
 
@@ -1294,14 +1295,14 @@ I opened and checked every source below against the specific claim it supports o
 - BehnamGhader et al., "LLM2Vec" (2024), [2404.05961](https://arxiv.org/abs/2404.05961).
 - Model cards: [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (384-d, mean pooling, 256 word-piece truncation, 22.7M parameters); [e5-base-v2](https://huggingface.co/intfloat/e5-base-v2) (query/passage prefixes, average pooling); [bge-base-en-v1.5](https://huggingface.co/BAAI/bge-base-en-v1.5) (CLS pooling, 512 tokens).
 
-### Attention sinks (A4b, added Dec 3)
+### Attention sinks (A4b)
 
 - Xiao et al., "Efficient Streaming Language Models with Attention Sinks" (StreamingLLM, 2023), [2309.17453](https://arxiv.org/abs/2309.17453). Sum-to-one softmax explanation; first tokens visible to all; four sink tokens plus a rolling cache; positions within the cache; collapse when the first token is evicted; learnable sink token in pretraining; 4M tokens, 22.2× speedup.
 - Gu et al., "When Attention Sink Emerges in Language Models: An Empirical View" (2024), [2410.10781](https://arxiv.org/abs/2410.10781). Sinks act like key biases; emerge after effective optimization on enough data; absent with sigmoid attention up to 1B parameters.
-- Sun et al., "Massive Activations in Large Language Models" (2024), [2402.17762](https://arxiv.org/abs/2402.17762). Activations up to about 100,000× larger; they concentrate attention and act as bias terms.
+- Sun et al., "Massive Activations in Large Language Models" (2024), [2402.17762](https://arxiv.org/abs/2402.17762). Largest activation about 10,000× the median in LLaMA2-7B (100,000× is the abstract's illustrative example); they concentrate attention and act as bias terms.
 - OpenAI, "gpt-oss-120b & gpt-oss-20b Model Card" (Aug 2025), [2508.10925](https://arxiv.org/abs/2508.10925). Learned per-head bias in the softmax denominator.
 
-### Part C: beyond the core (added Dec 3)
+### Part C: beyond the core
 
 - Coverage check: Stanford CS336 (Spring 2025) [schedule](http://cs336.stanford.edu/spring2025/), Lecture 3 "Architectures, hyperparameters" (stability topics: z-loss, QK-norm, soft-capping; parallel layers in GPT-J, PaLM, GPT-NeoX); [d2l.ai attention chapter](https://d2l.ai/chapter_attention-mechanisms-and-transformers/index.html) (including Windowed and Linear Attention).
 - Beltagy et al., "Longformer" (2020), [2004.05150](https://arxiv.org/abs/2004.05150). Local window + global attention, linear scaling.
